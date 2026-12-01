@@ -1,6 +1,8 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "../(public)/components/ThemeProvider";
@@ -14,19 +16,19 @@ export default function CustomerLayout({ children }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
-  // =====================================================
-  // NOTIFICATIONS
-  // =====================================================
+  // COLLAPSED SIDEBAR TOOLTIP
+  const [hoveredItem, setHoveredItem] = useState(null);
+  const [hoverPosition, setHoverPosition] = useState({
+    top: 0,
+    left: 0,
+  });
 
+  // NOTIFICATIONS
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [showNotifications, setShowNotifications] =
-    useState(false);
+  const [showNotifications, setShowNotifications] = useState(false);
 
-  // =====================================================
   // FETCH NOTIFICATIONS
-  // =====================================================
-
   useEffect(() => {
     fetchNotifications();
 
@@ -40,48 +42,33 @@ export default function CustomerLayout({ children }) {
   const fetchNotifications = async () => {
     try {
       const res = await fetch("/api/notifications");
-
       const data = await res.json();
 
       if (!res.ok || !data.success) {
-        console.log(
-          "NOTIFICATION API ERROR:",
-          data
-        );
+        console.log("NOTIFICATION API ERROR:", data);
         return;
       }
 
       setNotifications(data.notifications || []);
       setUnreadCount(data.unreadCount || 0);
     } catch (error) {
-      console.log(
-        "NOTIFICATION FETCH ERROR:",
-        error
-      );
+      console.log("NOTIFICATION FETCH ERROR:", error);
     }
   };
 
-  // =====================================================
   // MARK SINGLE NOTIFICATION
-  // =====================================================
-
-  const markNotificationRead = async (
-    notification
-  ) => {
+  const markNotificationRead = async (notification) => {
     try {
       if (!notification.isRead) {
-        const res = await fetch(
-          "/api/notifications",
-          {
-            method: "PATCH",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              id: notification.id,
-            }),
-          }
-        );
+        const res = await fetch("/api/notifications", {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            id: notification.id,
+          }),
+        });
 
         const data = await res.json();
 
@@ -103,39 +90,30 @@ export default function CustomerLayout({ children }) {
         }
       }
 
-     if (notification.appointmentId) {
-  setShowNotifications(false);
+      if (notification.appointmentId) {
+        setShowNotifications(false);
 
-  router.push(
-    `/customer/appointment?appointmentId=${notification.appointmentId}`
-  );
-}
+        router.push(
+          `/customer/appointment?appointmentId=${notification.appointmentId}`
+        );
+      }
     } catch (error) {
-      console.log(
-        "NOTIFICATION CLICK ERROR:",
-        error
-      );
+      console.log("NOTIFICATION CLICK ERROR:", error);
     }
   };
 
-  // =====================================================
   // MARK ALL READ
-  // =====================================================
-
   const markAllNotificationsRead = async () => {
     try {
-      const res = await fetch(
-        "/api/notifications",
-        {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            markAll: true,
-          }),
-        }
-      );
+      const res = await fetch("/api/notifications", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          markAll: true,
+        }),
+      });
 
       const data = await res.json();
 
@@ -150,17 +128,11 @@ export default function CustomerLayout({ children }) {
         setUnreadCount(0);
       }
     } catch (error) {
-      console.log(
-        "MARK ALL NOTIFICATIONS ERROR:",
-        error
-      );
+      console.log("MARK ALL NOTIFICATIONS ERROR:", error);
     }
   };
 
-  // =====================================================
   // LOGOUT
-  // =====================================================
-
   const handleLogout = async () => {
     try {
       await fetch("/api/auth/logout", {
@@ -174,18 +146,12 @@ export default function CustomerLayout({ children }) {
     }
   };
 
-  // =====================================================
   // ACTIVE LINK
-  // =====================================================
-
   const isActive = (path) => {
     return pathname === path;
   };
 
-  // =====================================================
   // NAV LINK CLASS
-  // =====================================================
-
   const navClass = (path) => {
     return [
       "group",
@@ -204,15 +170,26 @@ export default function CustomerLayout({ children }) {
     ].join(" ");
   };
 
-  // =====================================================
   // NAV ITEM
-  // =====================================================
-
   const NavItem = ({ href, icon, label }) => {
     return (
       <Link
         href={href}
         onClick={() => setSidebarOpen(false)}
+        onMouseEnter={(event) => {
+          if (!sidebarCollapsed) return;
+
+          const rect = event.currentTarget.getBoundingClientRect();
+
+          setHoveredItem(label);
+          setHoverPosition({
+            top: rect.top + rect.height / 2,
+            left: rect.right + 10,
+          });
+        }}
+        onMouseLeave={() => {
+          setHoveredItem(null);
+        }}
         className={navClass(href)}
       >
         <span className="text-base shrink-0">
@@ -220,7 +197,6 @@ export default function CustomerLayout({ children }) {
         </span>
 
         {/* DESKTOP NORMAL */}
-
         {!sidebarCollapsed && (
           <span className="hidden lg:block truncate">
             {label}
@@ -228,18 +204,9 @@ export default function CustomerLayout({ children }) {
         )}
 
         {/* MOBILE LABEL */}
-
         <span className="lg:hidden truncate ml-3">
           {label}
         </span>
-
-        {/* COLLAPSED TOOLTIP - DESKTOP ONLY */}
-
-        {sidebarCollapsed && (
-          <span className="hidden lg:block pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-3 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs font-semibold whitespace-nowrap opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-[9999] shadow-xl">
-            {label}
-          </span>
-        )}
       </Link>
     );
   };
@@ -247,35 +214,24 @@ export default function CustomerLayout({ children }) {
   return (
     <div className="min-h-screen bg-slate-100 dark:bg-slate-950 transition-colors duration-300">
 
-      {/* =================================================
-          SIDEBAR
-      ================================================= */}
-
+      {/* SIDEBAR */}
       <aside
         className={[
           "fixed top-0 left-0 right-auto z-50 h-[100dvh] max-h-[100dvh] overflow-hidden",
           "w-64",
-          sidebarCollapsed
-            ? "lg:w-20"
-            : "lg:w-64",
+          sidebarCollapsed ? "lg:w-20" : "lg:w-64",
           "bg-white dark:bg-slate-900 border-r border-slate-100 dark:border-slate-800",
           "flex flex-col transform transition-all duration-300",
           "lg:translate-x-0",
-          sidebarOpen
-            ? "translate-x-0"
-            : "-translate-x-full",
+          sidebarOpen ? "translate-x-0" : "-translate-x-full",
           "shadow-[4px_0_20px_rgba(15,23,42,0.04)] dark:shadow-black/20",
         ].join(" ")}
       >
 
-        {/* =================================================
-            SIDEBAR TOP
-        ================================================= */}
-
+        {/* SIDEBAR TOP */}
         <div className="shrink-0">
 
           {/* SIDEBAR HEADER */}
-
           <div
             className={[
               "p-5 border-b border-slate-100 dark:border-slate-800 flex items-center",
@@ -286,7 +242,6 @@ export default function CustomerLayout({ children }) {
           >
 
             {/* LOGO */}
-
             <div
               className={[
                 "flex items-center",
@@ -295,13 +250,11 @@ export default function CustomerLayout({ children }) {
                   : "gap-3.5",
               ].join(" ")}
             >
-
               <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white font-bold flex items-center justify-center text-base shadow-md shadow-indigo-100 dark:shadow-indigo-950/40 shrink-0">
                 S
               </div>
 
               {/* DESKTOP NORMAL */}
-
               {!sidebarCollapsed && (
                 <div className="hidden lg:block">
                   <h1 className="text-base font-bold text-slate-800 dark:text-slate-100 tracking-wide">
@@ -315,7 +268,6 @@ export default function CustomerLayout({ children }) {
               )}
 
               {/* MOBILE */}
-
               <div className="lg:hidden">
                 <h1 className="text-base font-bold text-slate-800 dark:text-slate-100 tracking-wide">
                   Salon
@@ -325,27 +277,19 @@ export default function CustomerLayout({ children }) {
                   Management
                 </p>
               </div>
-
             </div>
 
             {/* MOBILE CLOSE */}
-
             <button
-              onClick={() =>
-                setSidebarOpen(false)
-              }
+              onClick={() => setSidebarOpen(false)}
               className="lg:hidden w-9 h-9 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition flex items-center justify-center cursor-pointer"
               aria-label="Close sidebar"
             >
               ✕
             </button>
-
           </div>
 
-          {/* =================================================
-              COLLAPSE BUTTON - DESKTOP ONLY
-          ================================================= */}
-
+          {/* COLLAPSE BUTTON */}
           <div
             className={[
               "p-3",
@@ -354,12 +298,9 @@ export default function CustomerLayout({ children }) {
                 : "flex justify-end",
             ].join(" ")}
           >
-
             <button
               onClick={() =>
-                setSidebarCollapsed(
-                  !sidebarCollapsed
-                )
+                setSidebarCollapsed(!sidebarCollapsed)
               }
               className="hidden lg:flex w-9 h-9 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-slate-700 items-center justify-center transition cursor-pointer"
               aria-label={
@@ -370,36 +311,41 @@ export default function CustomerLayout({ children }) {
             >
               {sidebarCollapsed ? "→" : "←"}
             </button>
-
           </div>
-
         </div>
 
-        {/* =================================================
-            NAVIGATION
-        ================================================= */}
-
+        {/* NAVIGATION */}
         <nav
-          className={[
-            "flex-1 min-h-0 px-3 pb-24 space-y-1.5",
-            sidebarCollapsed
-              ? "overflow-visible"
-              : "overflow-y-auto",
-          ].join(" ")}
+          className="
+            flex-1
+            min-h-0
+            px-3
+            pb-24
+            space-y-1.5
+            overflow-y-auto
+            overflow-x-visible
+            overscroll-contain
+            pr-2
+
+            [&::-webkit-scrollbar]:w-1.5
+            [&::-webkit-scrollbar-track]:bg-transparent
+            [&::-webkit-scrollbar-thumb]:bg-slate-200
+            dark:[&::-webkit-scrollbar-thumb]:bg-slate-700
+            [&::-webkit-scrollbar-thumb]:rounded-full
+            hover:[&::-webkit-scrollbar-thumb]:bg-slate-300
+            dark:hover:[&::-webkit-scrollbar-thumb]:bg-slate-600
+          "
           style={{
             scrollbarWidth: "thin",
-            scrollbarColor: "#cbd5e1 #ffffff",
+            scrollbarColor: "#cbd5e1 transparent",
           }}
         >
 
           {/* MAIN */}
-
           <div
             className={[
               "pt-1 pb-1.5 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500",
-              sidebarCollapsed
-                ? "lg:hidden"
-                : "",
+              sidebarCollapsed ? "lg:hidden" : "",
             ].join(" ")}
           >
             MAIN
@@ -412,13 +358,10 @@ export default function CustomerLayout({ children }) {
           />
 
           {/* BOOKINGS */}
-
           <div
             className={[
               "pt-4 pb-1.5 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500",
-              sidebarCollapsed
-                ? "lg:hidden"
-                : "",
+              sidebarCollapsed ? "lg:hidden" : "",
             ].join(" ")}
           >
             BOOKINGS
@@ -443,13 +386,10 @@ export default function CustomerLayout({ children }) {
           />
 
           {/* STAFF DIRECTORY */}
-
           <div
             className={[
               "pt-4 pb-1.5 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500",
-              sidebarCollapsed
-                ? "lg:hidden"
-                : "",
+              sidebarCollapsed ? "lg:hidden" : "",
             ].join(" ")}
           >
             STAFF DIRECTORY
@@ -475,14 +415,24 @@ export default function CustomerLayout({ children }) {
 
         </nav>
 
-        {/* =================================================
-            LOGOUT
-        ================================================= */}
-
+        {/* LOGOUT */}
         <div className="shrink-0 p-3 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900">
-
           <button
             onClick={handleLogout}
+            onMouseEnter={(event) => {
+              if (!sidebarCollapsed) return;
+
+              const rect = event.currentTarget.getBoundingClientRect();
+
+              setHoveredItem("Logout");
+              setHoverPosition({
+                top: rect.top + rect.height / 2,
+                left: rect.right + 10,
+              });
+            }}
+            onMouseLeave={() => {
+              setHoveredItem(null);
+            }}
             className={[
               "group relative w-full flex items-center",
               sidebarCollapsed
@@ -494,13 +444,11 @@ export default function CustomerLayout({ children }) {
               "transition-all duration-200 text-xs font-semibold cursor-pointer",
             ].join(" ")}
           >
-
             <span className="text-base">
               🚪
             </span>
 
             {/* DESKTOP NORMAL */}
-
             {!sidebarCollapsed && (
               <span className="hidden lg:inline">
                 Logout
@@ -508,42 +456,55 @@ export default function CustomerLayout({ children }) {
             )}
 
             {/* MOBILE */}
-
             <span className="lg:hidden">
               Logout
             </span>
-
-            {/* LOGOUT TOOLTIP */}
-
-            {sidebarCollapsed && (
-              <span className="hidden lg:block pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-3 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs font-semibold whitespace-nowrap opacity-0 translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-200 z-[200] shadow-xl">
-                Logout
-              </span>
-            )}
-
           </button>
-
         </div>
 
       </aside>
 
-      {/* =================================================
-          MOBILE OVERLAY
-      ================================================= */}
+      {/* COLLAPSED SIDEBAR HOVER TOOLTIP */}
+      {sidebarCollapsed &&
+        hoveredItem &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className="
+              hidden lg:block
+              fixed
+              z-[99999]
+              -translate-y-1/2
+              px-3 py-2
+              rounded-lg
+              bg-slate-900
+              border border-slate-700
+              text-white
+              text-xs
+              font-semibold
+              whitespace-nowrap
+              shadow-xl
+              pointer-events-none
+            "
+            style={{
+              top: `${hoverPosition.top}px`,
+              left: `${hoverPosition.left}px`,
+            }}
+          >
+            {hoveredItem}
+          </div>,
+          document.body
+        )}
 
+      {/* MOBILE OVERLAY */}
       {sidebarOpen && (
         <div
-          onClick={() =>
-            setSidebarOpen(false)
-          }
+          onClick={() => setSidebarOpen(false)}
           className="fixed inset-0 bg-slate-900/30 dark:bg-black/60 backdrop-blur-[2px] z-40 lg:hidden"
         />
       )}
 
-      {/* =================================================
-          PAGE CONTENT
-      ================================================= */}
-
+      {/* PAGE CONTENT */}
       <main
         className={[
           "min-h-screen transition-all duration-300",
@@ -553,18 +514,12 @@ export default function CustomerLayout({ children }) {
         ].join(" ")}
       >
 
-        {/* =================================================
-            CUSTOMER HEADER + NOTIFICATIONS
-        ================================================= */}
-
+        {/* CUSTOMER HEADER + NOTIFICATIONS */}
         <header className="h-16 bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 px-6 flex items-center justify-between sticky top-0 z-30 shadow-[0_2px_12px_rgba(15,23,42,0.04)] dark:shadow-black/20">
 
           <div className="flex items-center gap-4">
-
             <button
-              onClick={() =>
-                setSidebarOpen(!sidebarOpen)
-              }
+              onClick={() => setSidebarOpen(!sidebarOpen)}
               className="lg:hidden p-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-slate-700 hover:text-indigo-600 dark:hover:text-indigo-400 transition"
             >
               ☰
@@ -572,19 +527,14 @@ export default function CustomerLayout({ children }) {
 
             <h2 className="font-bold text-lg text-slate-800 dark:text-slate-100 capitalize">
               {pathname
-                ? pathname
-                    .split("/")
-                    .pop()
-                    .replace("-", " ")
+                ? pathname.split("/").pop().replace("-", " ")
                 : "Dashboard"}
             </h2>
-
           </div>
 
           <div className="flex items-center gap-4">
 
             {/* DARK / LIGHT THEME */}
-
             <button
               type="button"
               onClick={toggleTheme}
@@ -604,15 +554,11 @@ export default function CustomerLayout({ children }) {
             </button>
 
             {/* NOTIFICATIONS */}
-
             <div className="relative">
-
               <button
                 type="button"
                 onClick={() =>
-                  setShowNotifications(
-                    (prev) => !prev
-                  )
+                  setShowNotifications((prev) => !prev)
                 }
                 className="relative p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 hover:bg-indigo-50 dark:hover:bg-slate-700 hover:border-indigo-100 dark:hover:border-slate-600 text-slate-500 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition cursor-pointer"
               >
@@ -620,24 +566,18 @@ export default function CustomerLayout({ children }) {
 
                 {unreadCount > 0 && (
                   <span className="absolute top-1 right-1 bg-indigo-600 text-white text-[10px] font-bold rounded-full h-4 w-4 flex items-center justify-center shadow-sm">
-                    {unreadCount > 99
-                      ? "99+"
-                      : unreadCount}
+                    {unreadCount > 99 ? "99+" : unreadCount}
                   </span>
                 )}
               </button>
 
               {/* NOTIFICATION DROPDOWN */}
-
               {showNotifications && (
                 <div className="absolute right-0 mt-3 translate-x-4 sm:translate-x-4 w-[360px] max-w-[90vw] bg-white dark:bg-slate-900 rounded-2xl shadow-[0_15px_40px_rgba(15,23,42,0.12)] dark:shadow-black/40 border border-slate-100 dark:border-slate-800 z-[9999] overflow-hidden">
 
                   {/* DROPDOWN HEADER */}
-
                   <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/70">
-
                     <div>
-
                       <h2 className="font-bold text-sm text-slate-800 dark:text-slate-100">
                         Notifications
                       </h2>
@@ -647,30 +587,22 @@ export default function CustomerLayout({ children }) {
                           {unreadCount} unread messages
                         </p>
                       )}
-
                     </div>
 
                     {unreadCount > 0 && (
                       <button
-                        onClick={
-                          markAllNotificationsRead
-                        }
+                        onClick={markAllNotificationsRead}
                         className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 cursor-pointer"
                       >
                         Mark all read
                       </button>
                     )}
-
                   </div>
 
                   {/* NOTIFICATION LIST */}
-
                   <div className="max-h-[380px] overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
-
                     {notifications.length === 0 ? (
-
                       <div className="text-center py-10 px-4">
-
                         <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-lg mx-auto mb-2">
                           🔔
                         </div>
@@ -678,81 +610,59 @@ export default function CustomerLayout({ children }) {
                         <p className="text-slate-500 dark:text-slate-400 text-xs">
                           No notifications yet.
                         </p>
-
                       </div>
-
                     ) : (
+                      notifications.map((notification) => (
+                        <button
+                          key={notification.id}
+                          onClick={() =>
+                            markNotificationRead(notification)
+                          }
+                          className={`w-full text-left px-5 py-3.5 hover:bg-indigo-50/50 dark:hover:bg-slate-800 transition flex gap-3 ${
+                            notification.isRead
+                              ? "bg-white dark:bg-slate-900"
+                              : "bg-indigo-50/40 dark:bg-indigo-950/30"
+                          }`}
+                        >
+                          <div className="text-base mt-0.5">
+                            {notification.type === "APPOINTMENT"
+                              ? "📅"
+                              : "🔔"}
+                          </div>
 
-                      notifications.map(
-                        (notification) => (
+                          <div className="flex-1">
+                            <div className="flex items-start justify-between gap-2">
+                              <h3 className="font-semibold text-xs text-slate-800 dark:text-slate-100">
+                                {notification.title}
+                              </h3>
 
-                          <button
-                            key={notification.id}
-                            onClick={() =>
-                              markNotificationRead(
-                                notification
-                              )
-                            }
-                            className={`w-full text-left px-5 py-3.5 hover:bg-indigo-50/50 dark:hover:bg-slate-800 transition flex gap-3 ${
-                              notification.isRead
-                                ? "bg-white dark:bg-slate-900"
-                                : "bg-indigo-50/40 dark:bg-indigo-950/30"
-                            }`}
-                          >
-
-                            <div className="text-base mt-0.5">
-                              {notification.type ===
-                              "APPOINTMENT"
-                                ? "📅"
-                                : "🔔"}
+                              {!notification.isRead && (
+                                <span className="w-2 h-2 bg-indigo-600 rounded-full mt-1 flex-shrink-0" />
+                              )}
                             </div>
 
-                            <div className="flex-1">
+                            <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
+                              {notification.message}
+                            </p>
 
-                              <div className="flex items-start justify-between gap-2">
-
-                                <h3 className="font-semibold text-xs text-slate-800 dark:text-slate-100">
-                                  {notification.title}
-                                </h3>
-
-                                {!notification.isRead && (
-                                  <span className="w-2 h-2 bg-indigo-600 rounded-full mt-1 flex-shrink-0" />
-                                )}
-
-                              </div>
-
-                              <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
-                                {notification.message}
-                              </p>
-
-                              <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-1.5 font-medium">
-                                {notification.createdAt
-                                  ? new Date(
-                                      notification.createdAt
-                                    ).toLocaleString()
-                                  : ""}
-                              </p>
-
-                            </div>
-
-                          </button>
-
-                        )
-                      )
-
+                            <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-1.5 font-medium">
+                              {notification.createdAt
+                                ? new Date(
+                                    notification.createdAt
+                                  ).toLocaleString()
+                                : ""}
+                            </p>
+                          </div>
+                        </button>
+                      ))
                     )}
-
                   </div>
-
                 </div>
               )}
-
             </div>
 
             {/* CUSTOMER PROFILE */}
-
             <div className="flex items-center gap-2 pl-2 border-l border-slate-200 dark:border-slate-700">
-
               <div className="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center text-white text-xs font-bold shadow-sm shadow-indigo-100 dark:shadow-indigo-950/40">
                 CU
               </div>
@@ -760,21 +670,14 @@ export default function CustomerLayout({ children }) {
               <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 hidden sm:inline">
                 Customer
               </span>
-
             </div>
-
           </div>
-
         </header>
 
-        {/* =================================================
-            PAGE
-        ================================================= */}
-
+        {/* PAGE */}
         {children}
 
       </main>
-
     </div>
   );
 }

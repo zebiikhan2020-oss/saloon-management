@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -375,14 +376,14 @@ export default function StaffLayout({ children }) {
 
   useEffect(() => {
     function handleClickOutside(event) {
-     if (
-  notificationRef.current?.contains(event.target) ||
-  event.target.closest("[data-mobile-notifications]")
-) {
-  return;
-}
+      if (
+        notificationRef.current?.contains(event.target) ||
+        event.target.closest("[data-mobile-notifications]")
+      ) {
+        return;
+      }
 
-setShowNotifications(false);
+      setShowNotifications(false);
     }
 
     document.addEventListener(
@@ -994,41 +995,6 @@ setShowNotifications(false);
         </nav>
 
         {/* =================================================
-            FIXED TOOLTIP
-        ================================================= */}
-
-        {sidebarCollapsed &&
-          hoveredItem && (
-            <div
-              className="
-                hidden lg:block
-                fixed
-                z-[99999]
-                -translate-y-1/2
-                px-3 py-2
-                rounded-lg
-                bg-slate-900
-                border border-slate-700
-                text-white
-                text-xs
-                font-semibold
-                whitespace-nowrap
-                shadow-xl
-                pointer-events-none
-              "
-              style={{
-                top:
-                  `${hoverPosition.top}px`,
-
-                left:
-                  `${hoverPosition.left}px`,
-              }}
-            >
-              {hoveredItem}
-            </div>
-          )}
-
-        {/* =================================================
             LOGOUT
         ================================================= */}
 
@@ -1099,6 +1065,42 @@ setShowNotifications(false);
         </div>
 
       </aside>
+
+      {/* =================================================
+          FIXED TOOLTIP
+          MOVED OUTSIDE ASIDE TO PREVENT CLIPPING
+      ================================================= */}
+
+      {sidebarCollapsed &&
+        hoveredItem && (
+          <div
+            className="
+              hidden lg:block
+              fixed
+              z-[99999]
+              -translate-y-1/2
+              px-3 py-2
+              rounded-lg
+              bg-slate-900
+              border border-slate-700
+              text-white
+              text-xs
+              font-semibold
+              whitespace-nowrap
+              shadow-xl
+              pointer-events-none
+            "
+            style={{
+              top:
+                `${hoverPosition.top}px`,
+
+              left:
+                `${hoverPosition.left}px`,
+            }}
+          >
+            {hoveredItem}
+          </div>
+        )}
 
       {/* =================================================
           MOBILE OVERLAY
@@ -1276,24 +1278,24 @@ setShowNotifications(false);
               {/* NOTIFICATION DROPDOWN */}
 
               {showNotifications && (
-  <div
-    className="
-      hidden
-      lg:block
-      absolute
-      right-0
-      translate-x-4
-      mt-3
-      w-[360px]
-      max-w-[90vw]
-      bg-white dark:bg-slate-900
-      rounded-2xl
-      shadow-[0_15px_40px_rgba(15,23,42,0.12)] dark:shadow-black/40
-      border border-slate-100 dark:border-slate-800
-      z-[9999]
-      overflow-hidden
-    "
-  >
+                <div
+                  className="
+                    hidden
+                    lg:block
+                    absolute
+                    right-0
+                    translate-x-4
+                    mt-3
+                    w-[360px]
+                    max-w-[90vw]
+                    bg-white dark:bg-slate-900
+                    rounded-2xl
+                    shadow-[0_15px_40px_rgba(15,23,42,0.12)] dark:shadow-black/40
+                    border border-slate-100 dark:border-slate-800
+                    z-[9999]
+                    overflow-hidden
+                  "
+                >
 
                   {/* HEADER */}
 
@@ -1594,15 +1596,15 @@ setShowNotifications(false);
 
       {showNotifications && (
         <div
-  data-mobile-notifications
-  className="
-    lg:hidden
-    fixed
-    top-16
-    right-3
-    z-[9999]
-  "
->
+          data-mobile-notifications
+          className="
+            lg:hidden
+            fixed
+            top-16
+            right-3
+            z-[9999]
+          "
+        >
 
           <div
             className="

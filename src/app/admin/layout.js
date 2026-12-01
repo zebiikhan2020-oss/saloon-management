@@ -9,6 +9,7 @@ import {
   useState,
   useLayoutEffect,
 } from "react";
+import { createPortal } from "react-dom";
 import { useTheme } from "../(public)/components/ThemeProvider";
 
 export default function AdminLayout({ children }) {
@@ -1049,40 +1050,43 @@ export default function AdminLayout({ children }) {
 
         </nav>
 
-        {/* =================================================
-            COLLAPSED SIDEBAR HOVER TOOLTIP
-        ================================================= */}
+      
+{/* =================================================
+    COLLAPSED SIDEBAR HOVER TOOLTIP
+================================================= */}
 
-        {sidebarCollapsed &&
-          hoveredItem && (
-            <div
-              className="
-                hidden lg:block
-                fixed
-                z-[99999]
-                -translate-y-1/2
-                px-3
-                py-2
-                rounded-lg
-                bg-slate-900
-                border border-slate-700
-                text-white
-                text-xs
-                font-semibold
-                whitespace-nowrap
-                shadow-xl
-                pointer-events-none
-              "
-              style={{
-                top:
-                  `${hoverPosition.top}px`,
-                left:
-                  `${hoverPosition.left}px`,
-              }}
-            >
-              {hoveredItem}
-            </div>
-          )}
+{sidebarCollapsed &&
+  hoveredItem &&
+  typeof document !== "undefined" &&
+  createPortal(
+    <div
+      className="
+        hidden lg:block
+        fixed
+        z-[99999]
+        -translate-y-1/2
+        px-3
+        py-2
+        rounded-lg
+        bg-slate-900
+        border border-slate-700
+        text-white
+        text-xs
+        font-semibold
+        whitespace-nowrap
+        shadow-xl
+        pointer-events-none
+      "
+      style={{
+        top: `${hoverPosition.top}px`,
+        left: `${hoverPosition.left}px`,
+      }}
+    >
+      {hoveredItem}
+    </div>,
+    document.body
+  )}
+
 
         {/* =================================================
             LOGOUT
@@ -1097,7 +1101,21 @@ export default function AdminLayout({ children }) {
         ">
 
           <button
-            onClick={handleLogout}
+  onClick={handleLogout}
+  onMouseEnter={(event) => {
+    if (!sidebarCollapsed) return;
+
+    const rect = event.currentTarget.getBoundingClientRect();
+
+    setHoveredItem("Logout");
+    setHoverPosition({
+      top: rect.top + rect.height / 2,
+      left: rect.right + 10,
+    });
+  }}
+  onMouseLeave={() => {
+    setHoveredItem(null);
+  }}
             className={[
               "group relative",
               "w-full",
